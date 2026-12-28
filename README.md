@@ -24,3 +24,14 @@ php artisan serve
 # Terminal 3, dari folder member
 flutter pub get
 flutter run --dart-define=API_URL=http://127.0.0.1:8000/api
+
+# build web
+flutter build web --release --base-href /app/ --dart-define=API_URL=https://confusing-goggles-jukebox.ngrok-free.dev/api
+# Buka gymku-main\backend\public.
+# Buat folder baru bernama app.
+# Buka gymku-main\build\web, pilih semua isinya (Ctrl+A), lalu salin (Ctrl+C).
+# Tempel (Ctrl+V) ke dalam folder app tadi.
+
+# build apk
+flutter build apk --release --dart-define=API_URL=https://confusing-goggles-jukebox.ngrok-free.dev/api                  
+# build/app/outputs/flutter-apk/"letak file apk"
