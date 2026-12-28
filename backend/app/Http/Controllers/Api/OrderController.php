@@ -104,8 +104,9 @@ class OrderController extends Controller
         abort_unless(config('services.gymku.simulate_pay'), 404);
 
         $this->mine($r, $code); // sekaligus menandai kedaluwarsa bila perlu
+        $method = $r->validate(['method' => 'nullable|in:QRIS,Transfer Bank,E-Wallet'])['method'] ?? null;
 
-        $result = DB::transaction(function () use ($r, $code) {
+        $result = DB::transaction(function () use ($r, $code, $method) {
             $t = Transaction::where('code', $code)->where('user_id', $r->user()->id)->lockForUpdate()->firstOrFail();
 
             abort_if($t->status === 'paid', 409, 'Pembayaran sudah dikonfirmasi.');
@@ -126,7 +127,10 @@ class OrderController extends Controller
                 ]);
             }
 
-            $t->update(['status' => 'paid', 'paid_at' => now(), 'period_start' => $start, 'period_end' => $end]);
+            $t->update([
+                'status' => 'paid', 'paid_at' => now(), 'period_start' => $start, 'period_end' => $end,
+                'method' => $method ?? $t->method,
+            ]);
 
             if ($t->promo_id) {
                 Promo::where('id', $t->promo_id)->whereColumn('used', '<', 'quota')->increment('used');

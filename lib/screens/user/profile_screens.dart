@@ -111,7 +111,7 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: 20),
               menu(Icons.person_outline, 'Data Diri', () => context.go('/profile/data')),
               menu(Icons.credit_card, 'Riwayat Pembayaran', () => context.go('/profile/payments')),
-              menu(Icons.history, 'Riwayat Check-in', () => context.go('/profile/checkins')),
+              menu(Icons.history, 'Riwayat Kunjungan', () => context.go('/profile/checkins')),
               menu(Icons.face_retouching_natural,
                   u.hasFace ? 'Perbarui Foto Wajah' : 'Daftarkan Wajah',
                   () => context.push('/face/enroll')),
@@ -406,7 +406,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   }
 }
 
-// ============================================================ Riwayat check-in
+// ============================================================ Riwayat Kunjungan
 class CheckInHistoryScreen extends StatefulWidget {
   const CheckInHistoryScreen({super.key});
   @override
@@ -415,6 +415,21 @@ class CheckInHistoryScreen extends StatefulWidget {
 
 class _CheckInHistoryScreenState extends State<CheckInHistoryScreen> {
   String _f = 'Semua';
+  DateTimeRange? _range;
+
+  Future<void> _pickRange() async {
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2024),
+      lastDate: today(),
+      initialDateRange: _range,
+    );
+    if (picked == null || !mounted) return; // batal: filter lama tetap
+    setState(() {
+      _range = picked;
+      _f = 'Rentang';
+    });
+  }
 
   @override
   void initState() {
@@ -422,135 +437,158 @@ class _CheckInHistoryScreenState extends State<CheckInHistoryScreen> {
     context.read<AppState>().loadCheckIns();
   }
 
+  String _dur(Duration d) =>
+      d.inHours > 0 ? '${d.inHours}j ${d.inMinutes % 60}m' : '${d.inMinutes}m';
+
+  /// Masih di dalam: belum keluar dan masuk kurang dari 12 jam lalu.
+  bool _inside(CheckIn c) =>
+      c.out == null && DateTime.now().difference(c.at).inHours < 12;
+
+  Widget _stat(String label, String value) => Expanded(
+        child: AppCard(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: AppText.body(11.5, color: AppColors.muted)),
+              const SizedBox(height: 4),
+              Text(value, style: AppText.heading(24)),
+            ],
+          ),
+        ),
+      );
+
+  Widget _time(String label, String value) => Column(children: [
+        Text(value, style: AppText.body(15, weight: FontWeight.w800)),
+        Text(label, style: AppText.body(10.5, color: AppColors.muted)),
+      ]);
+
+  Widget _visit(CheckIn c) {
+    final inside = _inside(c);
+    final (status, color) = c.out != null
+        ? ('Selesai · ${_dur(c.out!.difference(c.at))}', AppColors.tealDark)
+        : inside
+            ? ('Sedang di gym', AppColors.teal)
+            : ('Tidak checkout', const Color(0xFFB26A00));
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AppCard(
+        padding: const EdgeInsets.all(14),
+        borderColor: inside ? AppColors.teal : null,
+        child: Column(children: [
+          Row(children: [
+            Expanded(
+              child: Text(fmtDate(c.at, 'EEEE, d MMM yyyy'),
+                  style: AppText.body(13, weight: FontWeight.w800)),
+            ),
+            Text(c.method, style: AppText.body(11, color: AppColors.muted)),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            _time('Masuk', fmtTime(c.at)),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Column(children: [
+                  Text(status,
+                      style: AppText.body(11.5,
+                          weight: FontWeight.w700, color: color)),
+                  const SizedBox(height: 5),
+                  Container(height: 3, color: color.withValues(alpha: 0.45)),
+                ]),
+              ),
+            ),
+            _time('Keluar', c.out == null ? '--:--' : fmtTime(c.out!)),
+          ]),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final n = today();
     final thisMonth = DateTime(n.year, n.month, 1);
-    final lastMonth = DateTime(n.year, n.month - 1, 1);
-    final nextMonth = DateTime(n.year, n.month + 1, 1);
+    final weekStart = DateTime(n.year, n.month, n.day - 6); // termasuk hari ini
     final list = app.checkIns.where((c) {
-      if (_f == 'Bulan ini') return !c.at.isBefore(thisMonth) && c.at.isBefore(nextMonth);
-      if (_f == 'Bulan lalu') return !c.at.isBefore(lastMonth) && c.at.isBefore(thisMonth);
+      if (_f == 'Bulan ini') return !c.at.isBefore(thisMonth);
+      if (_f == '7 hari') return !c.at.isBefore(weekStart);
+      if (_f == 'Rentang') {
+        final end = _range!.end;
+        return !c.at.isBefore(_range!.start) &&
+            c.at.isBefore(DateTime(end.year, end.month, end.day + 1));
+      }
       return true;
     }).toList();
-
-    Widget stat(String label, String value, String unit) => Expanded(
-          child: AppCard(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: AppText.body(11.5, color: AppColors.muted)),
-                const SizedBox(height: 4),
-                Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text(value, style: AppText.heading(30)),
-                  const SizedBox(width: 6),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text(unit, style: AppText.body(13, weight: FontWeight.w600)),
-                  ),
-                ]),
-              ],
-            ),
-          ),
-        );
+    // Lama latihan hanya dihitung dari kunjungan yang sudah checkout.
+    final total = list
+        .where((c) => c.out != null)
+        .fold(Duration.zero, (a, c) => a + c.out!.difference(c.at));
 
     return Column(
       children: [
-        const PageHeader('Riwayat Check-in'),
+        const PageHeader('Riwayat Kunjungan'),
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            children: [
-              Row(children: [
-                for (final f in ['Semua', 'Bulan ini', 'Bulan lalu'])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 10),
-                    child: PillChip(f, selected: _f == f, onTap: () => setState(() => _f = f)),
-                  ),
-              ]),
-              const SizedBox(height: 14),
-              Row(children: [
-                stat('Bulan ini', '${app.visitsThisMonth}', 'Kunjungan'),
-                const SizedBox(width: 12),
-                stat('Bulan ini', '${app.activeDaysThisMonth}', 'hari'),
-              ]),
-              const SizedBox(height: 14),
-              if (list.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 40),
-                  child: Center(
-                      child: Text('Belum ada riwayat check-in',
-                          style: AppText.body(13, color: AppColors.muted))),
-                )
-              else
-                AppCard(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < list.length; i++) ...[
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Row(children: [
-                            Container(
-                              width: 50,
-                              height: 50,
-                              decoration: BoxDecoration(
-                                  color: AppColors.tealSoft,
-                                  borderRadius: BorderRadius.circular(14)),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text('${list[i].at.day}',
-                                      style: AppText.heading(16)),
-                                  Text(fmtDate(list[i].at, 'MMM'),
-                                      style: AppText.body(11)),
-                                ],
+          child: RefreshIndicator(
+            onRefresh: () async => app.loadCheckIns(),
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final f in ['Semua', '7 hari', 'Bulan ini'])
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: PillChip(
+                                  f,
+                                  selected: _f == f,
+                                  onTap: () => setState(() => _f = f),
+                                ),
                               ),
+                            PillChip(
+                              _f == 'Rentang'
+                                  ? '${fmtDate(_range!.start, 'd MMM')} - ${fmtDate(_range!.end, 'd MMM')}'
+                                  : 'Rentang tanggal',
+                              selected: _f == 'Rentang',
+                              onTap: _pickRange,
                             ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(list[i].area,
-                                      style: AppText.body(14, weight: FontWeight.w800)),
-                                  Text(list[i].method,
-                                      style: AppText.body(11.5, color: AppColors.muted)),
-                                ],
-                              ),
-                              ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    'Masuk ${fmtTime(list[i].at)}',
-                                    style: AppText.body(
-                                      13,
-                                      weight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  Text(
-                                    list[i].out == null
-                                        ? 'Belum checkout'
-                                        : 'Keluar ${fmtTime(list[i].out!)}',
-                                    style: AppText.body(
-                                      11.5,
-                                      color: AppColors.muted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
+                          ],
                         ),
-                        if (i != list.length - 1) const Divider(height: 1),
-                      ],
-                    ],
-                  ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Muat ulang',
+                      onPressed: app.loadCheckIns,
+                      icon: const Icon(Icons.refresh),
+                    ),
+                  ],
                 ),
-            ],
+                const SizedBox(height: 14),
+                Row(children: [
+                  _stat('Jumlah kunjungan', '${list.length}'),
+                  const SizedBox(width: 12),
+                  _stat('Total latihan', _dur(total)),
+                ]),
+                const SizedBox(height: 14),
+                if (list.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 40),
+                    child: Center(
+                        child: Text('Belum ada riwayat kunjungan',
+                            style: AppText.body(13, color: AppColors.muted))),
+                  )
+                else
+                  for (final c in list) _visit(c),
+              ],
+            ),
           ),
         ),
       ],

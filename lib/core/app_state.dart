@@ -596,6 +596,7 @@ class AppState extends ChangeNotifier {
     try {
       final res = await ApiClient.instance.post(
         '/orders/${p.trxId}/simulate-pay',
+        {'method': p.method},
       );
       _setMembership(user.id, res['membership'] as Map<String, dynamic>?);
       user.joinedAt ??= DateTime.now();
