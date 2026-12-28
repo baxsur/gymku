@@ -19,6 +19,12 @@ class User extends Authenticatable
     ];
 
     protected $hidden = ['password', 'remember_token'];
+    protected static function booted(): void
+    {
+        static::created(fn (User $u) => $u->forceFill([
+            'member_code' => sprintf('GYM-%06d', $u->id),
+        ])->saveQuietly());
+    }
 
     protected function casts(): array
     {

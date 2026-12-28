@@ -104,7 +104,8 @@ class WelcomeScreen extends StatelessWidget {
 }
 
 class _WelcomeLogo extends StatelessWidget {
-  const _WelcomeLogo();
+  const _WelcomeLogo({this.showName = true});
+  final bool showName; // tulisan GYMKU di bawah lingkaran
 
   @override
   Widget build(BuildContext context) {
@@ -128,11 +129,8 @@ class _WelcomeLogo extends StatelessWidget {
               Positioned(
                 left: 18,
                 bottom: 34,
-                child: Icon(
-                  Icons.fitness_center,
-                  size: 88,
-                  color: Color(0xFF15232A),
-                ),
+                child: Icon(Icons.fitness_center,
+                    size: 88, color: Color(0xFF15232A)),
               ),
               Positioned(
                 right: 20,
@@ -142,8 +140,10 @@ class _WelcomeLogo extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 14),
-        Text('GYMKU', style: AppText.logo(24)),
+        if (showName) ...[
+          const SizedBox(height: 14),
+          Text('GYMKU', style: AppText.logo(24)),
+        ],
       ],
     );
   }
@@ -200,19 +200,7 @@ class _AuthScaffold extends StatelessWidget {
         child: Column(
           children: [
             const SizedBox(height: 24),
-            Container(
-              width: 150,
-              height: 150,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.fitness_center,
-                size: 70,
-                color: Color(0xFFC8421F),
-              ),
-            ),
+            const _WelcomeLogo(showName: false),
             const SizedBox(height: 12),
             Text('GYMKU', style: AppText.logo(32)),
             const SizedBox(height: 20),
@@ -255,12 +243,12 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _name = TextEditingController();
+  final _email = TextEditingController();
   final _pw = TextEditingController();
 
   @override
   void dispose() {
-    _name.dispose();
+    _email.dispose();
     _pw.dispose();
     super.dispose();
   }
@@ -271,7 +259,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_loading) return;
     final app = context.read<AppState>();
     setState(() => _loading = true);
-    final err = await app.signIn(_name.text, _pw.text);
+    final err = await app.signIn(_email.text, _pw.text);
     if (!mounted) return; // sukses: router sudah memindahkan layar
     setState(() => _loading = false);
     if (err != null) toast(context, err);
@@ -302,7 +290,11 @@ class _LoginScreenState extends State<LoginScreen> {
       title: 'Welcome back',
       subtitle: 'Masuk untuk melanjutkan',
       children: [
-        PillField(controller: _name, hint: 'Nama'),
+        PillField(
+          controller: _email,
+          hint: 'Email',
+          keyboard: TextInputType.emailAddress,
+        ),
         const SizedBox(height: 18),
         PillField(controller: _pw, hint: 'Password', obscure: true),
         const SizedBox(height: 10),
@@ -339,12 +331,6 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 18),
-        Text(
-          'Demo: Naufal Badu / Gymku123 (member) • Tamu Baru / Gymku123 (belum member) • admin / admin123',
-          textAlign: TextAlign.center,
-          style: AppText.body(10.5, color: Colors.black38),
         ),
       ],
     );

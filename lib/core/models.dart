@@ -167,8 +167,9 @@ class GymClass {
 
 class CheckIn {
   CheckIn(this.at,
-      {this.area = 'Lantai Beban', this.method = 'Check-in wajah'});
+      {this.area = 'Lantai Beban', this.method = 'Check-in wajah', this.out});
   final DateTime at;
+  final DateTime? out; // null = belum checkout
   final String area;
   final String method;
 }

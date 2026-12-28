@@ -16,6 +16,8 @@ import '../screens/admin/admin_scan.dart';
 import '../screens/admin/admin_packages.dart';
 import '../screens/admin/admin_info.dart';
 import '../screens/admin/admin_security.dart';
+import '../screens/admin/admin_logs.dart';
+import '../screens/admin/admin_revenue.dart';
 import 'models.dart';
 import 'app_state.dart';
 
@@ -48,7 +50,7 @@ GoRouter buildRouter(AppState app) {
           ),
           GoRoute(
             path: '/admin/reports',
-            builder: (_, _) => const AdminReportsScreen(),
+            builder: (_, _) => const RevenueScreen(),
           ),
           GoRoute(
             path: '/admin/scan',
@@ -76,13 +78,14 @@ GoRouter buildRouter(AppState app) {
       ),
       GoRoute(
         path: '/admin/search',
-        builder: (_, _) => const AdminSearchScreen(),
+        builder: (_, state) => AdminSearchScreen(
+            checkout: state.uri.queryParameters['mode'] == 'keluar'),
       ),
       GoRoute(
         path: '/admin/unfreeze',
         builder: (_, _) => const AdminUnfreezeScreen(),
       ),
-      GoRoute(path: '/admin/logs', builder: (_, _) => const AdminLogsScreen()),
+      GoRoute(path: '/admin/logs', builder: (_, _) => const LogsHubScreen()),
       GoRoute(
         path: '/admin/promo',
         builder: (_, state) => PromoFormScreen(editing: state.extra as Promo?),

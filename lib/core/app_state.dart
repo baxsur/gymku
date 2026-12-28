@@ -66,17 +66,18 @@ class AppState extends ChangeNotifier {
   static const _noApi =
       'Alamat server belum diisi. Jalankan dengan --dart-define=API_URL=...';
 
-  Future<String?> signIn(String nameOrEmail, String password) async {
+  Future<String?> signIn(String email, String password) async {
     if (!ApiClient.enabled) return _noApi;
-    final key = nameOrEmail.trim();
-    if (key.isEmpty || password.isEmpty) return 'Nama dan password wajib diisi';
+    final key = email.trim().toLowerCase();
+    if (!key.contains('@') || password.isEmpty) {
+      return 'Masukkan email dan password';
+    }
     try {
       final res = await ApiClient.instance.post('/auth/login', {
-        'login': key,
+        'email': key,
         'password': password,
       });
       await ApiClient.instance.saveToken(res['token'] as String);
-      // Respons login hanya berisi user; ambil paket keanggotaannya dari /me.
       final me = await ApiClient.instance.get('/me');
       _applySession(
         me['user'] as Map<String, dynamic>,
@@ -84,7 +85,7 @@ class AppState extends ChangeNotifier {
         notify: false,
       );
       await refreshHome();
-      notifyListeners(); // tetap dipanggil walau refreshHome gagal
+      notifyListeners();
       return null;
     } on ApiException catch (e) {
       await ApiClient.instance.clearToken();
@@ -140,7 +141,13 @@ class AppState extends ChangeNotifier {
       m.clear();
     }
     for (final l in <List>[
-      classes, announcements, freezeRequests, _users, blocks, promos, logs,
+      classes,
+      announcements,
+      freezeRequests,
+      _users,
+      blocks,
+      promos,
+      logs,
     ]) {
       l.clear();
     }
@@ -312,7 +319,7 @@ class AppState extends ChangeNotifier {
     }
   }
 
-    // ===================== MEMBER: DATA & AKSI LEWAT API (tahap 3) =====================
+  // ===================== MEMBER: DATA & AKSI LEWAT API (tahap 3) =====================
 
   /// Muat ulang semua data dashboard member dari server.
   Future<String?> refreshHome() async {
@@ -467,8 +474,9 @@ class AppState extends ChangeNotifier {
         'count': t.count,
         'days': weekly ? (t.days.toList()..sort()) : <int>[],
         'reminder': t.reminder,
-        'reminder_time':
-            t.reminder ? '${two(t.reminderHour)}:${two(t.reminderMinute)}' : null,
+        'reminder_time': t.reminder
+            ? '${two(t.reminderHour)}:${two(t.reminderMinute)}'
+            : null,
       });
       (_targets[uid] ??= []).add(_targetFrom(res));
       notifyListeners();
@@ -499,7 +507,8 @@ class AppState extends ChangeNotifier {
     trxId: j['code'] as String,
     expiresAt: DateTime.parse(j['expires_at'] as String).toLocal(),
     method: method,
-    nominalOff: (j['discount'] as num?)?.toInt() ?? 0, // potongan final dari server
+    nominalOff:
+        (j['discount'] as num?)?.toInt() ?? 0, // potongan final dari server
     promoCode: j['promo_label'] as String?,
   );
 
@@ -523,7 +532,9 @@ class AppState extends ChangeNotifier {
   /// Buat pesanan di server (promo otomatis dihitung server).
   Future<String?> startCheckout(PlanOption plan) async {
     try {
-      final res = await ApiClient.instance.post('/orders', {'plan_code': plan.id});
+      final res = await ApiClient.instance.post('/orders', {
+        'plan_code': plan.id,
+      });
       pending = _pendingFrom(res, plan);
       notifyListeners();
       return null;
@@ -583,13 +594,16 @@ class AppState extends ChangeNotifier {
     if (p == null || user == null) return 'Tidak ada transaksi';
     if (p.paid) return 'Pembayaran sudah dikonfirmasi';
     try {
-      final res = await ApiClient.instance.post('/orders/${p.trxId}/simulate-pay');
+      final res = await ApiClient.instance.post(
+        '/orders/${p.trxId}/simulate-pay',
+      );
       _setMembership(user.id, res['membership'] as Map<String, dynamic>?);
       user.joinedAt ??= DateTime.now();
       final t = _txnFrom(res['transaction'] as Map<String, dynamic>, user);
       (_txns[user.id] ??= []).insert(0, t);
       lastTxn = t;
-      p.paid = true; // pending dibiarkan agar layar tidak redirect saat transisi
+      p.paid =
+          true; // pending dibiarkan agar layar tidak redirect saat transisi
       notifyListeners();
       return null;
     } on ApiException catch (e) {
@@ -742,6 +756,7 @@ class AppState extends ChangeNotifier {
     DateTime.parse(j['checked_in_at'] as String).toLocal(),
     area: (j['area'] ?? 'Lantai Beban') as String,
     method: (j['method_label'] ?? 'Check-in wajah') as String,
+    out: DateTime.tryParse('${j['checked_out_at'] ?? ''}')?.toLocal(),
   );
 
   Target _targetFrom(Map<String, dynamic> j) {
@@ -931,7 +946,8 @@ class AppState extends ChangeNotifier {
   // ======================================================================
   // ADMIN
   // ======================================================================
-  static DateTime? _date(Object? v) => DateTime.tryParse('${v ?? ''}')?.toLocal();
+  static DateTime? _date(Object? v) =>
+      DateTime.tryParse('${v ?? ''}')?.toLocal();
   static int _int(Object? v) => (v as num?)?.toInt() ?? 0;
   static String _ymd(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -1036,7 +1052,8 @@ class AppState extends ChangeNotifier {
       _txns[id] = [for (final t in _list(res['transactions'])) _txnFrom(t, u)];
       blocks.removeWhere((b) => b.userId == id && b.active);
       final b = res['active_block'];
-      if (b is Map<String, dynamic>) blocks.add(_blockFrom({...b, 'user_id': id}));
+      if (b is Map<String, dynamic>)
+        blocks.add(_blockFrom({...b, 'user_id': id}));
       _monthVisits[id] = _int(res['visits_this_month']);
       detailError = null;
     } on ApiException catch (e) {
@@ -1195,26 +1212,34 @@ class AppState extends ChangeNotifier {
 
   // ------------------------------------------------------------- scan wajah
   /// Kirim foto ke server. [denied] berisi alasan bila member tidak boleh masuk.
-  Future<({AppUser? user, String? denied, String? error})> scanFace(
+    Future<({AppUser? user, String? denied, bool inside, String? error})> scanFace(
     Uint8List photo,
   ) async {
     try {
-      final res = await ApiClient.instance.postFile(
-        '/admin/scan',
-        'photo',
-        photo,
-      );
+      final res = await ApiClient.instance.postFile('/admin/scan', 'photo', photo);
       final id = '${(res['member'] as Map)['id']}';
       await loadMemberDetail(id);
       final u = userById(id);
       return (
         user: u,
         denied: res['denied_reason'] as String?,
+        inside: res['inside'] == true,
         error: u == null ? detailError : null,
       );
     } on ApiException catch (e) {
-      return (user: null, denied: null, error: _onApiError(e));
+      return (user: null, denied: null, inside: false, error: _onApiError(e));
     }
+  }
+
+  Future<String?> adminCheckOut(AppUser u, {bool manual = false}) async {
+    final err = await _adminAction(
+      () => ApiClient.instance.post('/admin/checkouts', {
+        'user_id': int.parse(u.id),
+        'method': manual ? 'manual' : 'face',
+      }),
+    );
+    if (err == null) await Future.wait([loadMemberDetail(u.id), loadLogs()]);
+    return err;
   }
 
   /// Server memeriksa paket, blokir, dan jeda 2 menit.
@@ -1236,15 +1261,16 @@ class AppState extends ChangeNotifier {
   }
 
   // ----------------------------------------------------------- blokir
-  BlockRecord _blockFrom(Map<String, dynamic> j) => BlockRecord(
-    userId: '${j['user_id']}',
-    reason: '${j['reason'] ?? ''}',
-    by: '${j['blocked_by'] ?? '-'}',
-    at: _date(j['blocked_at']) ?? DateTime.now(),
-  )
-    ..active = j['active'] != false
-    ..unblockNote = j['unblock_note'] as String?
-    ..unblockAt = _date(j['unblocked_at']);
+  BlockRecord _blockFrom(Map<String, dynamic> j) =>
+      BlockRecord(
+          userId: '${j['user_id']}',
+          reason: '${j['reason'] ?? ''}',
+          by: '${j['blocked_by'] ?? '-'}',
+          at: _date(j['blocked_at']) ?? DateTime.now(),
+        )
+        ..active = j['active'] != false
+        ..unblockNote = j['unblock_note'] as String?
+        ..unblockAt = _date(j['unblocked_at']);
 
   Future<void> loadBlocks() => _adminLoad('/admin/blocks', (res) {
     final fresh = [
@@ -1323,7 +1349,11 @@ class AppState extends ChangeNotifier {
     );
     await loadAdminFreezeRequests();
     if (err == null && userId != null) {
-      await Future.wait([loadMemberDetail(userId), loadDashboard(), loadLogs()]);
+      await Future.wait([
+        loadMemberDetail(userId),
+        loadDashboard(),
+        loadLogs(),
+      ]);
     }
     return err;
   }
@@ -1341,19 +1371,25 @@ class AppState extends ChangeNotifier {
 
   Future<String?> updatePlanPrice(String id, int price) async {
     if (price < 50000) return 'Harga minimal Rp 50.000';
-    return _changePlan(id, (sid) =>
-        ApiClient.instance.put('/admin/plans/$sid', {'price': price}));
+    return _changePlan(
+      id,
+      (sid) => ApiClient.instance.put('/admin/plans/$sid', {'price': price}),
+    );
   }
 
-  Future<String?> setPlanEnabled(String id, bool on) => _changePlan(id, (sid) =>
-      ApiClient.instance.patch('/admin/plans/$sid/enabled', {'enabled': on}));
+  Future<String?> setPlanEnabled(String id, bool on) => _changePlan(
+    id,
+    (sid) =>
+        ApiClient.instance.patch('/admin/plans/$sid/enabled', {'enabled': on}),
+  );
 
   Future<String?> _changePlan(
     String code,
     Future<Object?> Function(String serverId) call,
   ) async {
     final sid = _planServerIds[code];
-    if (sid == null) return 'Data belum dimuat dari server. Buka ulang layar ini.';
+    if (sid == null)
+      return 'Data belum dimuat dari server. Buka ulang layar ini.';
     final err = await _adminAction(() => call(sid));
     await Future.wait([loadAdminPlans(), loadLogs()]);
     return err;
@@ -1400,17 +1436,19 @@ class AppState extends ChangeNotifier {
       ..addAll([
         for (final j in _list(res['items']))
           Promo(
-            id: '${j['id']}',
-            name: '${j['name']}',
-            code: j['code'] as String?,
-            type: j['type'] == 'nominal' ? PromoType.nominal : PromoType.percent,
-            value: _int(j['value']),
-            quota: _int(j['quota']),
-            planIds: {for (final c in (j['plan_codes'] as List)) '$c'},
-            renewalOnly: j['renewal_only'] == true,
-            start: day(j['starts_on']),
-            end: day(j['ends_on']),
-          )
+              id: '${j['id']}',
+              name: '${j['name']}',
+              code: j['code'] as String?,
+              type: j['type'] == 'nominal'
+                  ? PromoType.nominal
+                  : PromoType.percent,
+              value: _int(j['value']),
+              quota: _int(j['quota']),
+              planIds: {for (final c in (j['plan_codes'] as List)) '$c'},
+              renewalOnly: j['renewal_only'] == true,
+              start: day(j['starts_on']),
+              end: day(j['ends_on']),
+            )
             ..used = _int(j['used'])
             ..enabled = j['is_enabled'] == true
             ..endedManually = j['ended_manually'] == true,
@@ -1447,12 +1485,12 @@ class AppState extends ChangeNotifier {
         () => ApiClient.instance.put('/admin/promos/${p.id}', _promoBody(p)),
       );
 
-  Future<String?> endPromo(String id) => _promoCall(
-    () => ApiClient.instance.post('/admin/promos/$id/end'),
-  );
+  Future<String?> endPromo(String id) =>
+      _promoCall(() => ApiClient.instance.post('/admin/promos/$id/end'));
 
   Future<String?> setPromoEnabled(String id, bool on) => _promoCall(
-    () => ApiClient.instance.patch('/admin/promos/$id/enabled', {'enabled': on}),
+    () =>
+        ApiClient.instance.patch('/admin/promos/$id/enabled', {'enabled': on}),
   );
 
   String newPromoId() => ''; // id dibuat oleh server
@@ -1479,19 +1517,18 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  Future<void> loadAnnouncements() =>
-      _adminLoad('/admin/announcements', (res) {
-        announcements
-          ..clear()
-          ..addAll([
-            for (final j in _list(res['items']))
-              _announcementFrom(j)
-                ..status = InfoStatus.values.firstWhere(
-                  (e) => e.name == j['status'],
-                  orElse: () => InfoStatus.draft,
-                ),
-          ]);
-      });
+  Future<void> loadAnnouncements() => _adminLoad('/admin/announcements', (res) {
+    announcements
+      ..clear()
+      ..addAll([
+        for (final j in _list(res['items']))
+          _announcementFrom(j)
+            ..status = InfoStatus.values.firstWhere(
+              (e) => e.name == j['status'],
+              orElse: () => InfoStatus.draft,
+            ),
+      ]);
+  });
 
   Future<String?> _announcementCall(Future<Object?> Function() call) async {
     final err = await _adminAction(call);
@@ -1512,8 +1549,7 @@ class AppState extends ChangeNotifier {
           ? null
           : int.tryParse(draft.targetUserId!),
       'is_banner': draft.isBanner,
-      'valid_until':
-          draft.validUntil == null ? null : _ymd(draft.validUntil!),
+      'valid_until': draft.validUntil == null ? null : _ymd(draft.validUntil!),
       if (published) 'publish_at': draft.at.toUtc().toIso8601String(),
       'status': published ? 'published' : 'draft',
     };

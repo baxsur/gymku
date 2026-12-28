@@ -24,6 +24,8 @@ class _AdminScanScreenState extends State<AdminScanScreen> {
   AppUser? _found;
   String _failMsg = '';
   String? _denied;
+  bool _inside = false;
+  int _mode = 0; // 0 = masuk, 1 = keluar
 
   Future<void> _scan() async {
     setState(() => _stage = _ScanStage.scanning);
@@ -50,6 +52,7 @@ class _AdminScanScreenState extends State<AdminScanScreen> {
       } else {
         _found = r.user;
         _denied = r.denied;
+        _inside = r.inside;
         _stage = _ScanStage.success;
       }
     });
@@ -68,13 +71,26 @@ class _AdminScanScreenState extends State<AdminScanScreen> {
     if (err == null) _reset();
   }
 
+  Future<void> _leave() async {
+    final u = _found!;
+    final err = await context.read<AppState>().adminCheckOut(u);
+    if (!mounted) return;
+    toast(context, err ?? 'Sampai jumpa, ${u.name}. Checkout tercatat.');
+    if (err == null) _reset();
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final u = _found;
     final ok = _stage == _ScanStage.success;
     final failed = _stage == _ScanStage.failed;
-    final denied = ok ? _denied : null;
+    final leaving = _mode == 1;
+    final String? denied = !ok
+        ? null
+        : leaving
+            ? (_inside ? null : 'Member belum check-in')
+            : (_inside ? 'Masih tercatat di dalam, lakukan checkout dulu' : _denied);
     final m = u == null ? null : app.membershipOf(u.id);
     final st = u == null ? null : app.statusOf(u);
 
@@ -89,7 +105,16 @@ class _AdminScanScreenState extends State<AdminScanScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       children: [
-        const AdminHeader('Scan Wajah', subtitle: 'Check-in pengunjung membership'),
+        const AdminHeader('Scan Wajah', subtitle: 'Check-in dan checkout member'),
+        Segmented(
+            labels: const ['Masuk', 'Keluar'],
+            index: _mode,
+            onChanged: (i) {
+              if (_stage == _ScanStage.scanning) return;
+              _mode = i;
+              _reset();
+            }),
+        const SizedBox(height: 12),
         SizedBox(
           height: 300,
           child: CameraPanel(
@@ -145,7 +170,7 @@ class _AdminScanScreenState extends State<AdminScanScreen> {
                         ])
                       : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text(u.name, style: AppText.body(15, weight: FontWeight.w800)),
-                          Text(u.memberId, style: AppText.body(12, color: AppColors.muted)),
+                          Text('ID ${u.memberId}', style: AppText.body(12, color: AppColors.muted)),
                         ]),
                 ),
                 if (_stage == _ScanStage.scanning)
@@ -158,7 +183,7 @@ class _AdminScanScreenState extends State<AdminScanScreen> {
                     color: st == null ? null : statusColors(st).$2),
                 info('Berakhir', m == null ? '-' : fmtDate(m.end)),
                 info('Check-in bulan ini',
-                    u == null ? '-' : 'Ke-${app.visitsInMonthOf(u.id, DateTime.now()) + 1}'),
+                    u == null ? '-' : '${app.visitsInMonthOf(u.id, DateTime.now())} kali'),
               ]),
             ]),
           ),
@@ -172,8 +197,7 @@ class _AdminScanScreenState extends State<AdminScanScreen> {
               const Icon(Icons.block, color: AppColors.danger, size: 18),
               const SizedBox(width: 8),
               Expanded(
-                  child: Text('Tidak bisa masuk: $denied',
-                      style: AppText.body(12.5, color: AppColors.danger))),
+                  child: Text(denied, style: AppText.body(12.5, color: AppColors.danger))),
             ]),
           ),
         ],
@@ -197,14 +221,14 @@ class _AdminScanScreenState extends State<AdminScanScreen> {
             Expanded(child: PrimaryButton('Tolak', outlined: true, onPressed: _reset)),
             const SizedBox(width: 12),
             Expanded(
-                child: PrimaryButton('Izinkan masuk',
-                    onPressed: denied == null ? _allow : null)),
+                child: PrimaryButton(leaving ? 'Catat keluar' : 'Izinkan masuk',
+                    onPressed: denied != null ? null : (leaving ? _leave : _allow))),
           ])
         else
           Row(children: [
             Expanded(
                 child: PrimaryButton('Cari manual',
-                    outlined: true, onPressed: () => context.push('/admin/search'))),
+                    outlined: true, onPressed: () => context.push(_mode == 1 ? '/admin/search?mode=keluar' : '/admin/search'))),
             const SizedBox(width: 12),
             Expanded(child: PrimaryButton('Scan ulang', onPressed: _scan)),
           ]),
@@ -214,7 +238,7 @@ class _AdminScanScreenState extends State<AdminScanScreen> {
             Text(ok ? 'Data tidak sesuai? ' : 'Mengalami kesulitan? ',
                 style: AppText.body(12, color: AppColors.muted)),
             GestureDetector(
-              onTap: () => context.push('/admin/search'),
+              onTap: () => context.push(_mode == 1 ? '/admin/search?mode=keluar' : '/admin/search'),
               child: Text('Cari manual',
                   style: AppText.body(12, weight: FontWeight.w800, color: AppColors.tealDark)),
             ),

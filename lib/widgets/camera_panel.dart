@@ -199,17 +199,14 @@ class _CameraPanelState extends State<CameraPanel> with WidgetsBindingObserver {
           fit: StackFit.expand,
           children: [
             if (_ready && cam != null)
-              LayoutBuilder(builder: (context, box) {
-                var scale =
-                    1 / (cam.value.aspectRatio * box.maxWidth / box.maxHeight);
-                if (scale < 1) scale = 1 / scale;
-                return ClipRect(
-                  child: Transform.scale(
-                    scale: scale,
-                    child: Center(child: CameraPreview(cam)),
+              Center(
+                child: CameraPreview(
+                  cam,
+                  child: CustomPaint(
+                    painter: _FaceGuidePainter(widget.frameColor),
                   ),
-                );
-              }),
+                ),
+              ),
             CustomPaint(painter: _BracketPainter(widget.frameColor)),
             if (_loading)
               const Center(
@@ -264,6 +261,36 @@ class _CameraPanelState extends State<CameraPanel> with WidgetsBindingObserver {
       ),
     );
   }
+}
+
+class _FaceGuidePainter extends CustomPainter {
+  _FaceGuidePainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final h = size.shortestSide * 0.65;
+    final oval = Rect.fromCenter(
+      center: size.center(Offset.zero),
+      width: h * 0.75,
+      height: h,
+    );
+    final outside = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size)
+      ..addOval(oval);
+    canvas.drawPath(outside, Paint()..color = Colors.black45);
+    canvas.drawOval(
+      oval,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FaceGuidePainter old) => old.color != color;
 }
 
 class _BracketPainter extends CustomPainter {

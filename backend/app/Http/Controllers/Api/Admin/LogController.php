@@ -14,9 +14,16 @@ class LogController extends Controller
     /** Log aktivitas: ?kind=&limit= */
     public function index(Request $r): JsonResponse
     {
-        $d = $r->validate(['kind' => 'nullable|string|max:20', 'limit' => 'nullable|integer|min:1|max:200']);
+        $d = $r->validate([
+            'kind' => 'nullable|string|max:20',
+            'actor' => 'nullable|in:admin,member',
+            'limit' => 'nullable|integer|min:1|max:200',
+        ]);
         $q = ActivityLog::orderByDesc('id');
         if (!empty($d['kind'])) $q->where('kind', $d['kind']);
+        if (!empty($d['actor'])) {
+            $q->whereIn('actor_id', User::where('role', $d['actor'])->select('id'));
+        }
 
         return response()->json(['items' => $q->limit($d['limit'] ?? 50)->get()->map->toApi()->values()]);
     }

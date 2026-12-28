@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/ping', fn () => ['ok' => true, 'app' => 'GYMKU']);
 
 Route::post('/auth/register', [AuthController::class, 'register']);
-Route::post('/auth/login', [AuthController::class, 'login']);
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
@@ -80,9 +80,12 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/dashboard', [AdminDashboardController::class, 'dashboard']);
             Route::get('/reports', [AdminDashboardController::class, 'reports']);
             Route::get('/logs', [AdminLogController::class, 'index']);
+            Route::get('/visits', [\App\Http\Controllers\Api\Admin\VisitController::class, 'index']);
             Route::get('/transactions', [AdminLogController::class, 'transactions']);
+            Route::get('/revenue', [\App\Http\Controllers\Api\Admin\RevenueController::class, 'index']);
             Route::post('/scan', [AdminScanController::class, 'recognize']);
             Route::post('/checkins', [AdminCheckInController::class, 'store']);
+            Route::post('/checkouts', [AdminCheckInController::class, 'checkout']);
             Route::get('/freeze-requests', [AdminFreezeRequestController::class, 'index']);
             Route::post('/freeze-requests/{id}/decision', [AdminFreezeRequestController::class, 'decide']);
             Route::get('/plans', [AdminPlanController::class, 'index']);

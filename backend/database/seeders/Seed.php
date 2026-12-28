@@ -299,22 +299,22 @@ class Seed extends Seeder
         }
 
         // Permintaan yang menunggu keputusan admin (tidak dibuat ulang bila sudah ada).
-        $pending = function (string $code, string $type, int $days, string $reason, Carbon $since): void {
-            $u = User::where('member_code', $code)->firstOrFail();
+        $pending = function (string $email, string $type, int $days, string $reason, Carbon $since): void {
+            $u = User::where('email', $email)->firstOrFail();
             FreezeRequest::updateOrCreate(
                 ['user_id' => $u->id, 'type' => $type, 'status' => 'pending'],
                 ['days' => $days, 'reason' => $reason, 'since' => $since],
             );
         };
-        $pending('GYM-000511', 'freeze', 7, 'Perjalanan dinas', today()->addDays(2));
-        $pending('GYM-000774', 'unfreeze', 0, 'Sudah sembuh', today()->subDays(3));
+        $pending('andi.rahman@gymku.id', 'freeze', 7, 'Perjalanan dinas', today()->addDays(2));
+        $pending('dewi.sartika@gymku.id', 'unfreeze', 0, 'Sudah sembuh', today()->subDays(3));
     }
 
     // ----------------------------------------------------------------- helper
     private function user(string $name, string $email, string $pw, string $code, string $role, array $extra = []): User
     {
         return User::updateOrCreate(['email' => $email], [
-            'name' => $name, 'password' => $pw, 'role' => $role, 'member_code' => $code,
+            'name' => $name, 'password' => $pw, 'role' => $role,
             'joined_at' => today()->subDays(60),
         ] + $extra);
     }

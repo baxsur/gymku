@@ -84,7 +84,7 @@ class _FaceEnrollScreenState extends State<FaceEnrollScreen> {
               child: _shots.length < _need
                   ? CameraPanel(
                       controller: _cam,
-                      label: 'Posisikan wajah di dalam bingkai',
+                      label: 'Pas-kan wajah di dalam oval',
                       onReadyChanged: (v) {
                         if (mounted) setState(() => _ready = v);
                       },

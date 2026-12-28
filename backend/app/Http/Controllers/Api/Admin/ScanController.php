@@ -3,12 +3,12 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CheckIn;
 use App\Services\FaceMatcher;
 use App\Services\MemberStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Layar Scan admin: kenali wajah, lalu aplikasi memanggil POST /admin/checkins. */
 class ScanController extends Controller
 {
     public function recognize(Request $r, FaceMatcher $matcher): JsonResponse
@@ -24,6 +24,7 @@ class ScanController extends Controller
             'member' => ['id' => $u->id, 'name' => $u->name, 'member_code' => $u->member_code],
             'status' => MemberStatus::of($u),
             'denied_reason' => $u->entryDeniedReason(),
+            'inside' => CheckIn::where('user_id', $u->id)->open()->exists(),
         ]);
     }
 }

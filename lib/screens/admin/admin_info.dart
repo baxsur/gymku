@@ -461,7 +461,7 @@ class _InfoFormScreenState extends State<InfoFormScreen> {
                 if (!_toAll) ...[
                   label('Cari member'),
                   SearchBox(
-                    hint: 'Nama atau ID member (GYM-...)',
+                    hint: 'Nama atau ID member',
                     controller: _search,
                     onChanged: (v) => setState(() => _q = v),
                   ),

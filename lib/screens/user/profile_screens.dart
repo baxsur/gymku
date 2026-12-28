@@ -520,10 +520,30 @@ class _CheckInHistoryScreenState extends State<CheckInHistoryScreen> {
                                       style: AppText.body(11.5, color: AppColors.muted)),
                                 ],
                               ),
-                            ),
-                            Text(fmtTime(list[i].at),
-                                style: AppText.body(13, weight: FontWeight.w700)),
-                          ]),
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    'Masuk ${fmtTime(list[i].at)}',
+                                    style: AppText.body(
+                                      13,
+                                      weight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    list[i].out == null
+                                        ? 'Belum checkout'
+                                        : 'Keluar ${fmtTime(list[i].out!)}',
+                                    style: AppText.body(
+                                      11.5,
+                                      color: AppColors.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                         if (i != list.length - 1) const Divider(height: 1),
                       ],
