@@ -86,6 +86,13 @@ class OrderController extends Controller
         if (!in_array($t->status, ['pending', 'expired'], true)) {
             abort(422, 'Pesanan tidak bisa diperbarui.');
         }
+        $plan = Plan::whereKey($t->plan_id)->where('is_enabled', true)->first();
+        abort_unless($plan, 422, 'Paket sudah tidak tersedia. Buat pesanan baru.');
+        $promoCode = $t->promo_id ? Promo::whereKey($t->promo_id)->value('code') : null;
+        $q = Pricing::quote($plan, $r->user()->membership?->isActive() ?? false, $promoCode);
+        abort_if($q['amount'] !== (int) $t->amount, 422, 'Harga atau promo sudah berubah. Buat pesanan baru.');
+        Transaction::where('user_id', $t->user_id)->where('status', 'pending')->where('id', '!=', $t->id)
+            ->update(['status' => 'cancelled']);
         $t->update(['status' => 'pending', 'expires_at' => now()->addMinutes(self::EXPIRY_MINUTES)]);
         return response()->json($t->toApi());
     }
@@ -133,7 +140,9 @@ class OrderController extends Controller
             ]);
 
             if ($t->promo_id) {
-                Promo::where('id', $t->promo_id)->whereColumn('used', '<', 'quota')->increment('used');
+                $promo = Promo::whereKey($t->promo_id)->lockForUpdate()->first();
+                abort_if(!$promo || $promo->used >= $promo->quota, 422, 'Kuota promo sudah habis. Buat pesanan baru.');
+                $promo->increment('used');
             }
             if (!$user->joined_at) {
                 $user->update(['joined_at' => today()]);

@@ -463,6 +463,8 @@ class _AdminMemberDetailScreenState extends State<AdminMemberDetailScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  _AdminActions(userId: u.id),
                   const SizedBox(height: 14),
                   PrimaryButton(
                     'Lihat riwayat check-in dan pembayaran',
@@ -890,4 +892,68 @@ class _AdminSearchScreenState extends State<AdminSearchScreen> {
       ),
     );
   }
+}
+
+class _AdminActions extends StatelessWidget {
+  const _AdminActions({required this.userId});
+  final String userId;
+
+  Future<void> _run(BuildContext context, {required bool face}) async {
+    final ok = await confirmSheet(
+      context,
+      title: face ? 'Reset wajah?' : 'Reset password?',
+      message: face
+          ? 'Member harus mendaftarkan wajah lagi.'
+          : 'Member akan keluar dari semua perangkat.',
+      confirmLabel: 'Ya, reset',
+      danger: true,
+    );
+    if (!ok || !context.mounted) return;
+    final app = context.read<AppState>();
+    try {
+      if (face) {
+        await ApiClient.instance.delete('/admin/members/$userId/face');
+        await app.loadAdminMembers();
+        await app.loadMemberDetail(userId);
+        if (context.mounted) toast(context, 'Wajah direset');
+      } else {
+        final res = await ApiClient.instance
+            .post('/admin/members/$userId/reset-password');
+        if (!context.mounted) return;
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Password sementara'),
+            content: SelectableText('${res['temporary_password']}'),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Tutup')),
+            ],
+          ),
+        );
+      }
+    } on ApiException catch (e) {
+      if (context.mounted) toast(context, e.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Expanded(
+            child: OutlinedButton(
+              onPressed: () => _run(context, face: false),
+              child: const Text('Reset password'),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: OutlinedButton(
+              onPressed: () => _run(context, face: true),
+              child: const Text('Reset wajah'),
+            ),
+          ),
+        ],
+      );
 }

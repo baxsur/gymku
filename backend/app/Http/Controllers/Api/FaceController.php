@@ -18,6 +18,7 @@ class FaceController extends Controller
             'photos' => 'required|array|size:3',
             'photos.*' => 'required|image|max:4096',
         ]);
+        abort_if($r->user()->faceTemplate?->embedding, 422, 'Wajah sudah terdaftar. Minta admin untuk meresetnya.');
         $photos = $r->file('photos');
 
         // Hitung dulu: bila foto ditolak, data lama tidak berubah.

@@ -14,7 +14,9 @@ class AuthController extends Controller
 {
     public function register(Request $r): JsonResponse
     {
-        $r->merge(['email' => strtolower(trim((string) $r->email))]);
+        if (is_string($r->input('email'))) {
+            $r->merge(['email' => strtolower(trim($r->input('email')))]);
+        }
 
         $data = $r->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -68,8 +70,8 @@ class AuthController extends Controller
 
     public function update(Request $r): JsonResponse
     {
-        if ($r->has('email')) {
-            $r->merge(['email' => strtolower(trim((string) $r->email))]);
+        if (is_string($r->input('email'))) {
+            $r->merge(['email' => strtolower(trim($r->input('email')))]);
         }
 
         $data = $r->validate([
@@ -92,6 +94,7 @@ class AuthController extends Controller
         if (!Hash::check($r->current_password, $r->user()->password)) {
             throw ValidationException::withMessages(['current_password' => 'Kata sandi saat ini salah.']);
         }
+        $r->user()->tokens()->where('id', '!=', $r->user()->currentAccessToken()->id)->delete();
         $r->user()->update(['password' => $r->password]);
         return response()->json(['message' => 'Kata sandi diperbarui.']);
     }

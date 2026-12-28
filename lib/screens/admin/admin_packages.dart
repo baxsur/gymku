@@ -7,7 +7,6 @@ import '../../core/models.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import 'admin_common.dart';
-import 'admin_info.dart';
 
 String promoDescription(Promo p, AppState app) {
   final names = app.plans.where((e) => p.planIds.contains(e.id)).map((e) => e.name).join(', ');
@@ -40,14 +39,12 @@ class _AdminPackagesScreenState extends State<AdminPackagesScreen> {
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       children: [
         const AdminHeader('Paket & Promo', subtitle: 'Kelola harga dan penawaran'),
-        Segmented(labels: const ['Paket', 'Promo', 'Informasi'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
+        Segmented(labels: const ['Paket', 'Promo'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
         const SizedBox(height: 14),
         if (_tab == 0)
           ..._plans(context, app)
-        else if (_tab == 1)
-          ..._promos(context, app)
         else
-          const AdminInfoSection(),
+          ..._promos(context, app),
       ],
     );
   }

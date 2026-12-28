@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from insightface import model_zoo
 from insightface.utils import face_align
 from PIL import Image, ImageOps
@@ -90,10 +90,10 @@ def enroll(photos: list[UploadFile] = File(...)):
 
 
 @app.post("/identify")
-def identify(photo: UploadFile = File(...), candidates: str = Form(...)):
+def identify(photo: UploadFile = File(...), candidates: UploadFile = File(...)):
     probe = embed(photo.file.read())
     best_id, best = None, -1.0
-    for c in json.loads(candidates):
+    for c in json.load(candidates.file):
         vector = np.asarray(c["embedding"], dtype=np.float32)
         if vector.shape != (512,):
             continue

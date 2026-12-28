@@ -31,6 +31,7 @@ return [
     'gymku' => [
         // Pembayaran QRIS simulasi hanya aktif di local/testing, kecuali dinyalakan eksplisit.
         'simulate_pay' => (bool) env('GYMKU_SIMULATE_PAY', in_array(env('APP_ENV', 'production'), ['local', 'testing'], true)),
+        'self_checkin' => (bool) env('GYMKU_SELF_CHECKIN', env('APP_ENV') === 'testing'),
     ],
 
     'face' => [

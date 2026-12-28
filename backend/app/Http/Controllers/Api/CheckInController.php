@@ -33,6 +33,7 @@ class CheckInController extends Controller
      */
     public function store(Request $r, FaceMatcher $matcher): JsonResponse
     {
+        abort_unless(config('services.gymku.self_checkin'), 404);
         $r->validate(['photo' => 'nullable|image|max:4096']);
         $user = $r->user();
 

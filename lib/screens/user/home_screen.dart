@@ -6,6 +6,8 @@ import '../../core/app_state.dart';
 import '../../core/models.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/workout_reminder.dart';
+
 String _greeting() {
   final h = DateTime.now().hour;
   if (h < 11) return 'selamat pagi';
@@ -71,6 +73,7 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         MemberCard(user: user, membership: m),
+        const WorkoutReminderCard(),
         if (m != null && m.isFrozen) ...[
           const SizedBox(height: 14),
           _FrozenBanner(onActivate: () => context.push('/freeze/status')),

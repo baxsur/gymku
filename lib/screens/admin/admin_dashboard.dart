@@ -8,6 +8,7 @@ import '../../core/models.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../user/receipt_screen.dart';
+import '../../core/api_client.dart';
 import 'admin_common.dart';
 
 IconData _logIcon(String k) => switch (k) {
@@ -184,7 +185,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 ],
               ),
             ),
-            iconBtn(Icons.people_outline, () => context.push('/admin/members')),
             iconBtn(
               Icons.notifications_none,
               () => _notifSheet(context, app),
@@ -261,7 +261,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
+        const _AdminShortcuts(),
+        const SizedBox(height: 16),
         Row(
           children: [
             Expanded(
@@ -565,12 +567,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             PrimaryButton(
               'Kirim pengingat ke ${list.length} member',
               icon: Icons.notifications_active_outlined,
-              onPressed: () {
+              onPressed: () async {
                 Navigator.pop(ctx);
-                toast(
-                  context,
-                  'Pengingat perpanjangan dikirim ke ${list.length} member',
-                );
+                try {
+                  final res = await ApiClient.instance.post(
+                    '/admin/reminders',
+                    {
+                      'user_ids': [for (final u in list) int.parse(u.id)],
+                    },
+                  );
+                  if (context.mounted) {
+                    toast(
+                      context,
+                      'Pengingat dikirim ke ${res['sent']} member',
+                    );
+                  }
+                } on ApiException catch (e) {
+                  if (context.mounted) toast(context, e.message);
+                }
               },
             ),
           ],
@@ -982,4 +996,55 @@ class _AdminReportsScreenState extends State<AdminReportsScreen> {
       );
     });
   }
+}
+
+class _AdminShortcuts extends StatelessWidget {
+const _AdminShortcuts();
+
+@override
+Widget build(BuildContext context) {
+  const items = <(IconData, String, String)>[
+    (Icons.people_outline, 'Daftar\nMember', '/admin/members'),
+    (Icons.calendar_month_outlined, 'Kelola\nKelas', '/admin/classes'),
+    (Icons.lock_reset, 'Ganti\nPassword', '/admin/password'),
+    (Icons.campaign_outlined, 'Pusat\nInformasi', '/admin/information'),
+  ];
+
+  return Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final it in items)
+        InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => context.push(it.$3),
+          child: SizedBox(
+            width: 68,
+            child: Column(
+              children: [
+                Container(
+                  width: 54,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: const [
+                      BoxShadow(color: Color(0x14000000), blurRadius: 10),
+                    ],
+                  ),
+                  child: Icon(it.$1, size: 28),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  it.$2,
+                  textAlign: TextAlign.center,
+                  style: AppText.body(10.5, weight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+        ),
+    ],
+  );
+}
 }

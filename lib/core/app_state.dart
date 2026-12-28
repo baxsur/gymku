@@ -336,26 +336,23 @@ class AppState extends ChangeNotifier {
         api.get('/me'),
         api.get('/checkins'),
         api.get('/targets'),
-        api.get('/classes'),
         api.get('/announcements'),
         api.get('/plans'),
         api.get('/membership/freeze-requests'),
-        api.get('/bookings'),
       ]);
-      if (currentUser?.id != id) return null; // sudah keluar saat menunggu
+      if (currentUser?.id != id) return null;
       _syncUser(user, r[0]['user'] as Map<String, dynamic>);
       _setMembership(id, r[0]['membership'] as Map<String, dynamic>?);
       _checkIns[id] = _list(r[1]['items']).map(_checkInFrom).toList();
       _targets[id] = _list(r[2]['items']).map(_targetFrom).toList();
       bestStreak[id] = (r[2]['best_streak_weeks'] as num?)?.toInt() ?? 0;
-      _applyClasses(id, [..._list(r[3]['items']), ..._list(r[7]['items'])]);
       announcements
         ..clear()
-        ..addAll(_list(r[4]['items']).map(_announcementFrom));
-      _applyPlans(_list(r[5]['items']));
-      _applyFreezeRequests(user, _list(r[6]['items']));
+        ..addAll(_list(r[3]['items']).map(_announcementFrom));
+      _applyPlans(_list(r[4]['items']));
+      _applyFreezeRequests(user, _list(r[5]['items']));
       notifyListeners();
-      return null;
+      return await loadClasses();
     } on ApiException catch (e) {
       return _onApiError(e);
     }

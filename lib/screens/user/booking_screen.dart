@@ -93,7 +93,7 @@ class _BookingScreenState extends State<BookingScreen> {
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(children: [
-                    for (final c in ['Semua', 'Yoga', 'HIIT', 'Zumba'])
+                    for (final c in ['Semua', 'Yoga', 'HIIT', 'Zumba', 'Core'])
                       Padding(
                         padding: const EdgeInsets.only(right: 10),
                         child: PillChip(c,

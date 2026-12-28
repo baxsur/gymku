@@ -1,7 +1,9 @@
+import 'dart:ui' as ui;
 import 'dart:typed_data';
 import 'dart:async';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import '../core/theme.dart';
 
 /// Pengendali untuk mengambil foto dari [CameraPanel].
@@ -49,6 +51,9 @@ class _CameraPanelState extends State<CameraPanel> with WidgetsBindingObserver {
   bool _resumeAfterInit = false;
   String? _error;
   int _gen = 0; // mencegah balapan antar-inisialisasi
+  double _zoom = 1;
+
+  void _setZoom(double v) => setState(() => _zoom = v.clamp(1.0, 3.0));
 
   @override
   void initState() {
@@ -156,12 +161,37 @@ class _CameraPanelState extends State<CameraPanel> with WidgetsBindingObserver {
     final c = _cam;
     if (!_ready || c == null || c.value.isTakingPicture) return null;
     final f = await c.takePicture();
-    return f.readAsBytes();
+    final bytes = await f.readAsBytes();
+    return _zoom > 1 ? _crop(bytes, _zoom) : bytes;
+  }
+
+  /// Potong bagian tengah foto sesuai tingkat zoom.
+  Future<Uint8List> _crop(Uint8List bytes, double zoom) async {
+    final codec = await ui.instantiateImageCodec(bytes);
+    final img = (await codec.getNextFrame()).image;
+    final w = (img.width / zoom).round();
+    final h = (img.height / zoom).round();
+
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawImageRect(
+      img,
+      Rect.fromCenter(
+        center: Offset(img.width / 2, img.height / 2),
+        width: w.toDouble(),
+        height: h.toDouble(),
+      ),
+      Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+      Paint()..filterQuality = FilterQuality.high,
+    );
+    final out = await recorder.endRecording().toImage(w, h);
+    final data = await out.toByteData(format: ui.ImageByteFormat.png);
+    return data!.buffer.asUint8List();
   }
 
   Future<void> _switch() async {
     if (_cams.length < 2) return;
     _index = (_index + 1) % _cams.length;
+    _zoom = 1;
     await _init();
   }
 
@@ -188,6 +218,24 @@ class _CameraPanelState extends State<CameraPanel> with WidgetsBindingObserver {
     super.dispose();
   }
 
+  /// Isi penuh bingkai tanpa membuat wajah gepeng.
+  Widget _preview(CameraController cam) {
+    // Di web, elemen video sudah otomatis memakai mode "cover".
+    if (kIsWeb) return cam.buildPreview();
+
+    final portrait = MediaQuery.orientationOf(context) == Orientation.portrait;
+    final ratio = cam.value.aspectRatio;
+    return FittedBox(
+      fit: BoxFit.cover,
+      clipBehavior: Clip.hardEdge,
+      child: SizedBox(
+        width: portrait ? 100 : 100 * ratio,
+        height: portrait ? 100 * ratio : 100,
+        child: CameraPreview(cam),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cam = _cam;
@@ -198,15 +246,12 @@ class _CameraPanelState extends State<CameraPanel> with WidgetsBindingObserver {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (_ready && cam != null)
-              Center(
-                child: CameraPreview(
-                  cam,
-                  child: CustomPaint(
-                    painter: _FaceGuidePainter(widget.frameColor),
-                  ),
-                ),
+            if (_ready && cam != null) ...[
+              ClipRect(
+                child: Transform.scale(scale: _zoom, child: _preview(cam)),
               ),
+              CustomPaint(painter: _FaceGuidePainter(widget.frameColor)),
+            ],
             CustomPaint(painter: _BracketPainter(widget.frameColor)),
             if (_loading)
               const Center(
@@ -244,6 +289,41 @@ class _CameraPanelState extends State<CameraPanel> with WidgetsBindingObserver {
                 child: Text(widget.label,
                     textAlign: TextAlign.center,
                     style: AppText.body(12, color: Colors.white70)),
+              ),
+            if (_ready)
+              Positioned(
+                top: 10,
+                left: 10,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.black38,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: _zoom > 1
+                            ? () => _setZoom(_zoom - 0.25)
+                            : null,
+                        icon: const Icon(Icons.zoom_out),
+                        color: Colors.white,
+                        disabledColor: Colors.white38,
+                      ),
+                      Text(
+                        '${_zoom.toStringAsFixed(2)}x',
+                        style: AppText.body(12, color: Colors.white),
+                      ),
+                      IconButton(
+                        onPressed: _zoom < 3
+                            ? () => _setZoom(_zoom + 0.25)
+                            : null,
+                        icon: const Icon(Icons.zoom_in),
+                        color: Colors.white,
+                        disabledColor: Colors.white38,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             if (_ready && _cams.length > 1)
               Positioned(

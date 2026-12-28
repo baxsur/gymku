@@ -73,6 +73,7 @@ class FreezeRequestController extends Controller
 
         $start = $req->since->copy()->startOfDay();
         abort_if($start->lt(today()), 422, 'Tanggal mulai permintaan sudah lewat');
+        abort_if($start->gt($m->ends_on), 422, 'Tanggal mulai harus sebelum membership berakhir');
         $end = $start->copy()->addDays($req->days - 1);
 
         // Booking yang jatuh pada masa pembekuan dibatalkan.

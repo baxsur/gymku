@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:flutter/material.dart';
 
 import '../widgets/common.dart';
 import '../screens/auth_screens.dart';
@@ -18,6 +19,7 @@ import '../screens/admin/admin_info.dart';
 import '../screens/admin/admin_security.dart';
 import '../screens/admin/admin_logs.dart';
 import '../screens/admin/admin_revenue.dart';
+import '../screens/admin/admin_classes.dart';
 import 'models.dart';
 import 'app_state.dart';
 
@@ -67,6 +69,20 @@ GoRouter buildRouter(AppState app) {
         ],
       ),
       // Admin: layar penuh
+      GoRoute(
+        path: '/admin/classes',
+        builder: (_, _) => const AdminClassesScreen(),
+      ),
+      GoRoute(
+        path: '/admin/information',
+        builder: (_, _) => const AdminInformationScreen(),
+      ),
+
+      GoRoute(
+        path: '/admin/password',
+        builder: (_, _) =>
+            const Scaffold(body: SafeArea(child: ChangePasswordScreen())),
+      ),
       GoRoute(
         path: '/admin/members',
         builder: (_, _) => const AdminMemberListScreen(),

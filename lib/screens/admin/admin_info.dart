@@ -25,6 +25,23 @@ const _kCategories = ['Pengumuman', 'Kelas', 'Promo'];
   return ('Terbit', AppColors.tealSoft, AppColors.tealDark);
 }
 
+class AdminInformationScreen extends StatelessWidget {
+  const AdminInformationScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            children: const [
+              AdminHeader('Pusat Informasi', showBack: true),
+              AdminInfoSection(),
+            ],
+          ),
+        ),
+      );
+}
+
 // ================================================ Daftar informasi (tab Paket)
 /// Isi tab "Informasi" di layar Paket & Promo: tombol + Buat Informasi dan
 /// daftar informasi yang sudah dibuat admin.

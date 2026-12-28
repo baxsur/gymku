@@ -10,6 +10,8 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\MemberStatus;
+use App\Models\Announcement;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -115,6 +117,58 @@ class MemberController extends Controller
         ]);
     }
 
+    public function resetPassword(Request $r, int $id): JsonResponse
+    {
+        $u = User::where('role', 'member')->findOrFail($id);
+        $temp = 'Gym' . random_int(100000, 999999);
+        $u->update(['password' => $temp]);
+        $u->tokens()->delete();
+        ActivityLogger::log('info', 'Admin mereset password member', $u->member_code . ' · ' . $u->name, $r->user()->id);
+
+        return response()->json(['temporary_password' => $temp]);
+    }
+
+    public function resetFace(Request $r, int $id): JsonResponse
+    {
+        $u = User::where('role', 'member')->findOrFail($id);
+        Storage::deleteDirectory('faces/' . $u->id);
+        $u->faceTemplate()->delete();
+        ActivityLogger::log('info', 'Admin mereset wajah member', $u->member_code . ' · ' . $u->name, $r->user()->id);
+
+        return response()->json(['message' => 'Wajah direset.']);
+    }
+
+    public function remind(Request $r): JsonResponse
+    {
+        $d = $r->validate([
+            'user_ids' => 'required|array|min:1|max:200',
+            'user_ids.*' => ['integer', Rule::exists('users', 'id')->where('role', 'member')],
+        ]);
+        $title = 'Membership kamu akan berakhir';
+        $sent = 0;
+
+        foreach (User::with('membership')->whereIn('id', $d['user_ids'])->get() as $u) {
+            $already = Announcement::where('target_user_id', $u->id)->where('title', $title)
+                ->where('created_at', '>=', today())->exists();
+            if ($already || !$u->membership?->isActive())
+                continue;
+
+            Announcement::create([
+                'category' => 'Pengumuman',
+                'title' => $title,
+                'body' => 'Paketmu berlaku sampai ' . $u->membership->ends_on->format('d-m-Y') . '. Yuk perpanjang.',
+                'target_user_id' => $u->id,
+                'status' => 'published',
+                'published_at' => now(),
+                'valid_until' => $u->membership->ends_on,
+                'created_by' => $r->user()->id,
+            ]);
+            $sent++;
+        }
+        ActivityLogger::log('info', 'Admin mengirim pengingat perpanjangan', $sent . ' member', $r->user()->id);
+
+        return response()->json(['sent' => $sent]);
+    }
     private function row(User $u, $lastVisit): array
     {
         $status = MemberStatus::of($u);

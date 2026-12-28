@@ -116,7 +116,7 @@ class _AdminScanScreenState extends State<AdminScanScreen> {
             }),
         const SizedBox(height: 12),
         SizedBox(
-          height: 300,
+          height: 350,
           child: CameraPanel(
             controller: _cam,
             frameColor: failed ? const Color(0xFFF5A623) : AppColors.teal,

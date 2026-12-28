@@ -45,6 +45,7 @@ class FreezeController extends Controller
         abort_if($this->hasPending($u->id), 422, 'Masih ada permintaan yang menunggu persetujuan admin');
         abort_if($d['days'] > $m->freezeDaysAvailable(), 422, 'Sisa jatah beku hanya ' . $m->freezeDaysAvailable() . ' hari');
         abort_if(Carbon::parse($d['start'])->startOfDay()->lt(today()), 422, 'Tanggal mulai tidak boleh di masa lalu');
+        abort_if(Carbon::parse($d['start'])->startOfDay()->gt($m->ends_on), 422, 'Tanggal mulai harus sebelum membership berakhir');
         abort_if(trim($d['reason']) === '', 422, 'Alasan pembekuan wajib diisi');
 
         $req = FreezeRequest::create([

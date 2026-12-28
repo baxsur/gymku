@@ -271,8 +271,8 @@ class _LoginScreenState extends State<LoginScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Reset password'),
         content: const Text(
-          'Fitur reset password belum tersedia karena aplikasi belum '
-          'terhubung ke backend. Silakan hubungi admin gym untuk bantuan.',
+          'Hubungi admin gym. Admin akan memberi password sementara, '
+          'lalu ganti lewat menu Profil.',
         ),
         actions: [
           TextButton(

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:aplikasiku/core/app_state.dart';
 import 'package:aplikasiku/core/router.dart';
 import 'package:aplikasiku/core/theme.dart';
+import 'package:aplikasiku/widgets/auto_refresh.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,10 +34,11 @@ class _GymkuAppState extends State<GymkuApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'GYMKU',
+      title: 'Gymku',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       locale: const Locale('id', 'ID'),
+      builder: (context, child) => AutoRefresh(child: child!),
       supportedLocales: const [Locale('id', 'ID'), Locale('en')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,

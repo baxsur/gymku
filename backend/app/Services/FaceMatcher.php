@@ -84,7 +84,8 @@ class FaceMatcher
     {
         return $this->call(fn (PendingRequest $http) => $http
             ->attach('photo', $photo->get(), 'scan.jpg')
-            ->post('/identify', ['candidates' => json_encode($candidates)]));
+            ->attach('candidates', json_encode($candidates), 'candidates.json')
+            ->post('/identify'));
     }
 
     /** @param  callable(PendingRequest): Response  $send */
