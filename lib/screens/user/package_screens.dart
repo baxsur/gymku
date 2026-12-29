@@ -222,7 +222,7 @@ class _PlanTile extends StatelessWidget {
                 Row(
                   children: [
                     Text(plan.name, style: AppText.heading(17)),
-                    if (plan.originalPrice != null) ...[
+                    if (plan.strikePrice != null) ...[
                       const SizedBox(width: 8),
                       const StatusChip(
                         'HEMAT',
@@ -237,21 +237,30 @@ class _PlanTile extends StatelessWidget {
                   '${plan.days} hari',
                   style: AppText.body(12, color: AppColors.muted),
                 ),
+                if (plan.promoName != null)
+                  Text(
+                    plan.promoName!,
+                    style: AppText.body(
+                      11.5,
+                      weight: FontWeight.w700,
+                      color: AppColors.tealDark,
+                    ),
+                  ),
               ],
             ),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              if (plan.originalPrice != null)
+              if (plan.strikePrice != null)
                 Text(
-                  rupiah(plan.originalPrice!),
+                  rupiah(plan.strikePrice!),
                   style: AppText.body(
                     11.5,
                     color: AppColors.muted,
                   ).copyWith(decoration: TextDecoration.lineThrough),
                 ),
-              Text(rupiah(plan.price), style: AppText.heading(16)),
+              Text(rupiah(plan.finalPrice), style: AppText.heading(16)),
             ],
           ),
         ],
@@ -412,14 +421,17 @@ class PaymentScreen extends StatelessWidget {
                       vertical: 14,
                     ),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          p.promoCode == null
-                              ? 'Punya kode promo?'
-                              : 'Promo ${p.promoCode} dipakai',
-                          style: AppText.body(14, weight: FontWeight.w600),
+                        // Teks panjang turun ke baris berikutnya.
+                        Expanded(
+                          child: Text(
+                            p.promoCode == null
+                                ? 'Punya kode promo?'
+                                : 'Promo ${p.promoCode} dipakai',
+                            style: AppText.body(14, weight: FontWeight.w600),
+                          ),
                         ),
+                        const SizedBox(width: 12),
                         Text(
                           p.promoCode == null ? 'Masukkan' : 'Ganti',
                           style: AppText.body(
@@ -454,16 +466,20 @@ class PaymentScreen extends StatelessWidget {
 
   static Widget _kv(String a, String b, {bool bold = false, Color? color}) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          a,
-          style: AppText.body(
-            14,
-            color: bold ? AppColors.ink : AppColors.muted,
-            weight: bold ? FontWeight.w700 : FontWeight.w400,
+        // Label mengisi sisa ruang dan turun baris kalau panjang.
+        Expanded(
+          child: Text(
+            a,
+            style: AppText.body(
+              14,
+              color: bold ? AppColors.ink : AppColors.muted,
+              weight: bold ? FontWeight.w700 : FontWeight.w400,
+            ),
           ),
         ),
+        const SizedBox(width: 12),
         Text(
           b,
           style: bold

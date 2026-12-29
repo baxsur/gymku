@@ -46,8 +46,16 @@ class PrimaryButton extends StatelessWidget {
           Icon(icon, size: 20, color: outlined ? color : textColor),
           const SizedBox(width: 8),
         ],
-        Text(label,
-            style: AppText.heading(16, color: outlined ? color : textColor)),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: AppText.heading(16, color: outlined ? color : textColor),
+            ),
+          ),
+        ),
       ],
     );
     return SizedBox(

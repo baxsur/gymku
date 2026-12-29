@@ -24,6 +24,8 @@ php artisan serve
 # Terminal 3, dari folder member
 flutter pub get
 flutter run --dart-define=API_URL=http://127.0.0.1:8000/api
+# run dengan chrome (tes tampilan tanpa harus build apk/web)
+flutter run -d chrome --dart-define=API_URL=http://127.0.0.1:8000/api
 
 # build web
 flutter build web --release --base-href /app/ --dart-define=API_URL=https://confusing-goggles-jukebox.ngrok-free.dev/api

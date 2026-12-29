@@ -54,13 +54,27 @@ class AppUser {
 
 class PlanOption {
   const PlanOption(this.id, this.name, this.days, this.price,
-      {this.originalPrice, this.enabled = true});
+      {this.originalPrice,
+      this.enabled = true,
+      this.promoName,
+      this.promoPrice});
   final String id;
   final String name;
   final int days;
   final int price;
   final int? originalPrice;
   final bool enabled;
+  final String? promoName;
+  final int? promoPrice;
+
+  /// Harga yang benar-benar dibayar.
+  int get finalPrice => promoPrice ?? price;
+
+  /// Harga yang dicoret; null kalau tidak ada potongan.
+  int? get strikePrice {
+    final before = promoPrice != null ? price : originalPrice;
+    return before != null && before > finalPrice ? before : null;
+  }
 
   PlanOption copyWith({int? price, bool? enabled}) => PlanOption(
         id,

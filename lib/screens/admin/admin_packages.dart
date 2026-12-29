@@ -545,12 +545,24 @@ class _PromoFormScreenState extends State<PromoFormScreen> {
   }
 
   Widget _pv(String a, String b, {Color? color, bool bold = false}) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(a, style: AppText.body(12.5, color: AppColors.muted)),
-          Text(b,
-              style: AppText.body(bold ? 15 : 13,
-                  weight: bold ? FontWeight.w800 : FontWeight.w600, color: color ?? AppColors.ink)),
-        ]),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(a, style: AppText.body(12.5, color: AppColors.muted)),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            b,
+            textAlign: TextAlign.right,
+            style: AppText.body(
+              bold ? 15 : 13,
+              weight: bold ? FontWeight.w800 : FontWeight.w600,
+              color: color ?? AppColors.ink,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

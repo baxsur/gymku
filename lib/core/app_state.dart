@@ -383,6 +383,9 @@ class AppState extends ChangeNotifier {
             (j['price'] as num).toInt(),
             originalPrice: (j['original_price'] as num?)?.toInt(),
             enabled: j['is_enabled'] == true,
+            promoName: (j['promo'] as Map<String, dynamic>?)?['name'] as String?,
+            promoPrice: ((j['promo'] as Map<String, dynamic>?)?['final_price'] as num?)
+                ?.toInt(),
           ),
         ),
       );

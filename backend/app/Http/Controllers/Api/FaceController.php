@@ -23,6 +23,18 @@ class FaceController extends Controller
 
         // Hitung dulu: bila foto ditolak, data lama tidak berubah.
         $embedding = $matcher->enroll($photos);
+        // Tolak wajah yang sudah terdaftar di akun lain.
+        if ($embedding) {
+            $duplicate = FaceTemplate::where('user_id', '!=', $r->user()->id)
+                ->where('algorithm', FaceMatcher::ALGORITHM)
+                ->whereNotNull('embedding')
+                ->get()
+                ->contains(fn(FaceTemplate $t) => array_sum(
+                    array_map(fn($a, $b) => $a * $b, $embedding, $t->embedding)
+                ) >= FaceMatcher::THRESHOLD);
+
+            abort_if($duplicate, 422, 'Wajah ini sudah terdaftar di akun lain. Hubungi admin.');
+        }
 
         $dir = 'faces/' . $r->user()->id;
         Storage::deleteDirectory($dir);
