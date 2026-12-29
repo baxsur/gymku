@@ -844,6 +844,13 @@ class AppState extends ChangeNotifier {
       .where((c) => !c.at.isBefore(from) && c.at.isBefore(to))
       .length;
 
+  int trainingDaysBetween(DateTime from, DateTime to) =>
+    (_checkIns[uid] ?? [])
+        .where((c) => !c.at.isBefore(from) && c.at.isBefore(to))
+        .map((c) => dateOnly(c.at))
+        .toSet()
+        .length;
+
   int get visitsThisMonth {
     final n = today();
     return visitsBetween(
@@ -879,9 +886,9 @@ class AppState extends ChangeNotifier {
     final n = today();
     if (t.period == TargetPeriod.weekly) {
       final ws = startOfWeek(n);
-      return visitsBetween(ws, DateTime(ws.year, ws.month, ws.day + 7));
+      return trainingDaysBetween(ws, DateTime(ws.year, ws.month, ws.day + 7));
     }
-    return visitsBetween(
+    return trainingDaysBetween(
       DateTime(n.year, n.month, 1),
       DateTime(n.year, n.month + 1, 1),
     );
@@ -899,13 +906,14 @@ class AppState extends ChangeNotifier {
     if (goal == 0) return 0;
     final ws = startOfWeek(today());
     var streak = 0;
-    if (visitsBetween(ws, DateTime(ws.year, ws.month, ws.day + 7)) >= goal) {
+    if (trainingDaysBetween(ws, DateTime(ws.year, ws.month, ws.day + 7)) >=
+        goal) {
       streak++;
     }
     for (var i = 1; i < 260; i++) {
       final a = DateTime(ws.year, ws.month, ws.day - 7 * i);
       final b = DateTime(a.year, a.month, a.day + 7);
-      if (visitsBetween(a, b) >= goal) {
+      if (trainingDaysBetween(a, b) >= goal) {
         streak++;
       } else {
         break;

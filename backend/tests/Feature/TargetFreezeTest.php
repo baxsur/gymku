@@ -69,7 +69,7 @@ class TargetFreezeTest extends TestCase
 
         $ws = today()->startOfWeek();
         $this->visit($u, $ws->copy()->setHour(10));
-        $this->visit($u, $ws->copy()->setHour(15));                       // minggu ini: 2 kunjungan
+        $this->visit($u, $ws->copy()->addDay()->setHour(15));                    // minggu ini: 2 kunjungan
         $this->visit($u, $ws->copy()->subWeek()->setHour(10));
         $this->visit($u, $ws->copy()->subWeek()->addDay()->setHour(10));  // minggu lalu: 2 kunjungan
         $this->visit($u, $ws->copy()->subWeeks(2)->setHour(10));          // 2 minggu lalu: hanya 1 (memutus streak)

@@ -72,7 +72,9 @@ class FreezeRequestController extends Controller
         abort_if($req->days > $m->freezeDaysAvailable(), 422, 'Sisa jatah beku hanya ' . $m->freezeDaysAvailable() . ' hari');
 
         $start = $req->since->copy()->startOfDay();
-        abort_if($start->lt(today()), 422, 'Tanggal mulai permintaan sudah lewat');
+        if ($start->lt(today())) {
+            $start = today();
+        }
         abort_if($start->gt($m->ends_on), 422, 'Tanggal mulai harus sebelum membership berakhir');
         $end = $start->copy()->addDays($req->days - 1);
 
@@ -106,5 +108,7 @@ class FreezeRequestController extends Controller
             'freeze_days_used' => max(0, $m->freeze_days_used - $unused),
         ]);
         $f->delete();
+        $outside = GymClass::where('starts_at', '>=', $m->ends_on->copy()->addDay()->startOfDay())->pluck('id');
+        Booking::where('user_id', $member->id)->whereIn('gym_class_id', $outside)->delete();
     }
 }

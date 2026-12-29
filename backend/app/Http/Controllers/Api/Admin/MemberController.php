@@ -17,6 +17,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
+use App\Models\Booking;
+use App\Models\GymClass;
+
 class MemberController extends Controller
 {
     /** Daftar / pencarian member. Dipakai juga oleh pemilih target di Buat Informasi. */
@@ -81,6 +84,9 @@ class MemberController extends Controller
         $u->update(['is_blocked' => true]);
         BlockRecord::create(['user_id' => $u->id, 'reason' => trim($d['reason']), 'blocked_by' => $r->user()->id, 'active' => true]);
         $u->tokens()->delete(); // keluarkan dari semua perangkat
+        Booking::where('user_id', $u->id)
+            ->whereIn('gym_class_id', GymClass::where('starts_at', '>', now())->select('id'))
+            ->delete();
 
         ActivityLogger::log('block', 'Admin memblokir member', $u->member_code . ' · ' . $u->name, $r->user()->id);
         return response()->json($this->row($u->refresh()->load('membership'), null));

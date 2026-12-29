@@ -43,6 +43,9 @@ class BookingController extends Controller
             $count = Booking::where('gym_class_id', $class->id)->count();
             abort_if($count >= $class->capacity, 422, 'Kelas sudah penuh');
 
+            abort_if($class->starts_at->toDateString() > $m->ends_on->toDateString(), 422,
+                'Tanggal kelas melewati masa aktif membership');    
+
             $f = $m->currentFreeze();
             $date = $class->starts_at->toDateString();
             abort_if($f && $date >= $f->starts_on->toDateString() && $date <= $f->ends_on->toDateString(), 422,

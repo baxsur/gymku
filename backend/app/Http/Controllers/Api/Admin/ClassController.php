@@ -27,6 +27,7 @@ class ClassController extends Controller
     {
         $d = $this->payload($r);
         abort_if($d['starts_at']->isPast(), 422, 'Waktu kelas harus di masa depan');
+        $this->ensureNoClash($d);
         $c = GymClass::create($d);
         ActivityLogger::log('info', 'Admin menambah kelas', $c->title, $r->user()->id);
 
@@ -45,6 +46,9 @@ class ClassController extends Controller
             abort_if($d['capacity'] < $booked, 422, "Kapasitas tidak boleh kurang dari $booked (sudah booking)");
             abort_if($moved && $booked > 0, 422, 'Jadwal tidak bisa diubah karena sudah ada booking. Hapus kelas lalu buat baru.');
             abort_if($moved && $d['starts_at']->isPast(), 422, 'Waktu kelas harus di masa depan');
+            if ($moved || $d['studio'] !== $c->studio || $d['coach'] !== $c->coach) {
+                $this->ensureNoClash($d, $c->id);
+            }
             $c->update($d);
 
             return $c;
@@ -74,6 +78,19 @@ class ClassController extends Controller
         ActivityLogger::log('info', 'Admin menghapus kelas', $c->title, $r->user()->id);
 
         return response()->json(['message' => 'Kelas dihapus.']);
+    }
+
+    private function ensureNoClash(array $d, ?int $ignoreId = null): void
+    {
+        $clash = GymClass::where('id', '!=', $ignoreId ?? 0)
+            ->where('starts_at', '>', $d['starts_at']->copy()->subHour())
+            ->where('starts_at', '<', $d['starts_at']->copy()->addHour())
+            ->where(fn($q) => $q
+                ->whereRaw('lower(studio) = ?', [mb_strtolower(trim($d['studio']))])
+                ->orWhereRaw('lower(coach) = ?', [mb_strtolower(trim($d['coach']))]))
+            ->first();
+
+        abort_if($clash !== null, 422, 'Bentrok dengan kelas ' . $clash?->title . ' (studio atau coach sama)');
     }
 
     private function payload(Request $r): array

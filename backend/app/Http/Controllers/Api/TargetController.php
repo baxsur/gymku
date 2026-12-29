@@ -99,9 +99,16 @@ class TargetController extends Controller
         ];
     }
 
+    /** Jumlah hari berbeda member datang. */
     private function visits(User $u, $from, $to): int
     {
-        return CheckIn::where('user_id', $u->id)->where('checked_in_at', '>=', $from)->where('checked_in_at', '<', $to)->count();
+        return CheckIn::where('user_id', $u->id)
+            ->where('checked_in_at', '>=', $from)
+            ->where('checked_in_at', '<', $to)
+            ->get(['checked_in_at'])
+            ->map(fn($c) => $c->checked_in_at->toDateString())
+            ->unique()
+            ->count();
     }
 
     /** Jumlah minggu berturut-turut (sampai minggu ini) yang memenuhi target mingguan. */
@@ -112,7 +119,7 @@ class TargetController extends Controller
         $perWeek = CheckIn::where('user_id', $u->id)->where('checked_in_at', '>=', $ws->copy()->subWeeks(260))
             ->get(['checked_in_at'])
             ->groupBy(fn ($c) => $c->checked_in_at->copy()->startOfWeek()->toDateString())
-            ->map->count();
+            ->map(fn ($week) => $week->map(fn ($c) => $c->checked_in_at->toDateString())->unique()->count());
 
         $streak = ($perWeek[$ws->toDateString()] ?? 0) >= $goal ? 1 : 0;
         for ($i = 1; $i < 260; $i++) {
